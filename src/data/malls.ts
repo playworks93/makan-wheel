@@ -8,7 +8,14 @@ export const RAW_MALLS: RawMall[] = Object.values(
 
 export const MALLS: Mall[] = RAW_MALLS.map(normalizeMall).sort((a, b) => a.name.localeCompare(b.name))
 
-export const MALLS_BY_ID: Record<string, Mall> = Object.fromEntries(MALLS.map((m) => [m.id, m]))
+/**
+ * Mall ids come from URLs and saved data, so a lookup like `MALLS_BY_ID['constructor']`
+ * must find nothing rather than an inherited property. A null prototype makes sure of that.
+ */
+export const MALLS_BY_ID: Record<string, Mall | undefined> = Object.assign(
+  Object.create(null) as Record<string, Mall>,
+  Object.fromEntries(MALLS.map((m) => [m.id, m])),
+)
 
 /** When the outlet lists were last checked against mall directories. */
-export const DATA_CHECKED = 'October 2026'
+export const DATA_CHECKED = 'October and November 2026'

@@ -7,13 +7,21 @@ const STEPS = [
   { view: 'wheel', label: 'Spin' },
 ] as const
 
-export function Header({ route, canSpin }: { route: Route; canSpin: boolean }) {
-  const mallId = route.view === 'malls' ? null : route.mallId
+interface Props {
+  route: Route
+  /** The mall the user last browsed. The wheel itself can mix malls, so it has none of its own. */
+  lastMallId: string | null
+  canSpin: boolean
+}
+
+export function Header({ route, lastMallId, canSpin }: Props) {
+  const mallId = route.view === 'food' ? route.mallId : lastMallId
   const current = STEPS.findIndex((s) => s.view === route.view)
 
   function go(view: (typeof STEPS)[number]['view']) {
     if (view === 'malls') navigate({ view: 'malls' })
-    else if (mallId) navigate({ view, mallId })
+    else if (view === 'wheel') navigate({ view: 'wheel' })
+    else if (mallId) navigate({ view: 'food', mallId })
   }
 
   return (
@@ -25,7 +33,7 @@ export function Header({ route, canSpin }: { route: Route; canSpin: boolean }) {
       <nav aria-label="Steps">
         <ol className="steps">
           {STEPS.map((s, i) => {
-            const enabled = s.view === 'malls' || (mallId !== null && (s.view === 'food' || canSpin))
+            const enabled = s.view === 'malls' || (s.view === 'food' ? mallId !== null : canSpin)
             return (
               <li key={s.view}>
                 <button

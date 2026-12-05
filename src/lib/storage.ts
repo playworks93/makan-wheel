@@ -1,24 +1,29 @@
+import { migratePicks } from './picks'
 import type { Outlet } from './types'
 
 const KEY = 'makan-wheel:v1'
 
 export interface Saved {
-  /** Outlet ids on the wheel, per mall. */
-  picks: Record<string, string[]>
+  /** Places on the wheel, as `pickKey` strings. They can come from any mall. */
+  picks: string[]
   /** Places the user added by hand, per mall. */
   custom: Record<string, Outlet[]>
 }
 
-export const EMPTY_SAVED: Saved = { picks: {}, custom: {} }
+export const EMPTY_SAVED: Saved = { picks: [], custom: {} }
 
-/** Reads saved state. Storage can be missing or blocked (private mode), so this never throws. */
+/**
+ * Reads saved state. Storage can be missing or blocked (private mode), so this never throws.
+ * The picks are not checked against the mall data here; `tidyPicks` does that.
+ */
 export function loadSaved(): Saved {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return EMPTY_SAVED
-    const data = JSON.parse(raw) as Partial<Saved>
+    const data = JSON.parse(raw) as { picks?: unknown; custom?: unknown }
     return {
-      picks: isRecord(data.picks) ? (data.picks as Saved['picks']) : {},
+      // Older saves kept picks per mall; migratePicks reads both shapes.
+      picks: migratePicks(data.picks),
       custom: isRecord(data.custom) ? (data.custom as Saved['custom']) : {},
     }
   } catch {

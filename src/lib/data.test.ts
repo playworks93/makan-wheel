@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { normalizeMall, slugify, validateMall, withIds } from './data'
-import { MALLS, RAW_MALLS } from '../data/malls'
+import { MALLS, MALLS_BY_ID, RAW_MALLS } from '../data/malls'
 import type { RawMall } from './types'
 
 describe('slugify and withIds', () => {
@@ -66,5 +66,10 @@ describe('bundled mall data', () => {
   it('uses unique mall ids', () => {
     const ids = MALLS.map((m) => m.id)
     expect(new Set(ids).size).toBe(ids.length)
+  })
+
+  it('finds nothing for ids that name built-in object properties', () => {
+    for (const id of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) expect(MALLS_BY_ID[id]).toBeUndefined()
+    expect(MALLS_BY_ID.jem?.name).toBe('JEM')
   })
 })
