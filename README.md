@@ -7,7 +7,8 @@ Pick a Singapore mall, shortlist a few places, and let the wheel choose.
 
 1. **Pick a mall.** Search by name, area or MRT station, or filter by region.
 2. **Shortlist food.** Filter by halal status, price and cuisine, then tap the
-   places you'd be happy with. Can't find one? Add it yourself.
+   places you'd be happy with. Can't find one? Add it yourself. You can add
+   places from more than one mall to the same wheel, say JEM and IMM.
 3. **Spin.** Every slice has the same chance. Don't like the result? Tap
    "Not this one" to drop it and spin again.
 
@@ -31,24 +32,31 @@ On Vercel, import the repo and keep the default Vite settings.
 
 ## Malls
 
-| Region  | Malls                                                     |
-| ------- | --------------------------------------------------------- |
+| Region  | Malls                                                          |
+| ------- | -------------------------------------------------------------- |
 | Central | Funan, ION Orchard, Plaza Singapura, Raffles City, Suntec City |
-| East    | Tampines Mall                                             |
-| North   | Causeway Point, Northpoint City                           |
-| West    | JEM, Jurong Point                                         |
+| East    | Tampines Mall                                                  |
+| North   | Causeway Point, Northpoint City                                |
+| West    | IMM, JEM, Jurong Point, Westgate                               |
 
-Each mall lists 28 to 45 places to eat, not every outlet. Causeway Point's list
-is the shortest and misses some big chains.
+The four West malls list every place in the mall's own food directory: JEM 90,
+Westgate 80, IMM 54 and Jurong Point 144. The others list 28 to 45 places each,
+not every outlet. Causeway Point's list is the shortest and misses some big
+chains.
 
 ### About the data
 
 The lists were put together in October 2026 from mall directories, mall store
-pages and food guides. Shops open and close all the time, so treat the lists as
+pages and food guides. The West malls were redone in November 2026 from each
+mall's full food directory, as listed in the Eventful food guides (checked
+15 October for JEM and Jurong Point, 6 November for Westgate and IMM). Units
+and halal flags come from those directories. Cuisine, type and price are our
+own call. Shops open and close all the time, so treat the lists as
 a starting point and check the mall directory before you go.
 
 **Halal:** a place is marked "Halal" only where a source said it holds a MUIS
-halal certificate, and "Muslim-owned" only where a source said so. Each such
+halal certificate, and "Muslim-owned" only where a source said so. For the West
+malls, that source is the mall's own directory flag. Each such
 entry keeps its source in `halalSource`. These were not checked one by one
 against the MUIS HalalSG directory, and certificates can lapse, so always look
 for the certificate at the shop.
@@ -92,13 +100,20 @@ editing.
 ## How it's built
 
 React 19, TypeScript and Vite, with plain CSS. No router library: the URL hash
-holds the current step (`#/m/<mall>/wheel`), so the browser's Back button works.
+holds the current step (`#/m/<mall>` for a food list, `#/wheel` for the wheel),
+so the browser's Back button works.
+
+A place on the wheel is a pick key, `<mall>:<place>` (for example
+`jem:pastamania`), so one wheel can hold places from any mall. Share links use
+the same keys: `#/wheel?p=jem:pastamania&p=imm:balithai`. Older single-mall
+links (`#/m/<mall>/wheel?p=...`) and older saved shortlists still work.
 
 | Path                     | What it does                                              |
 | ------------------------ | --------------------------------------------------------- |
 | `src/data/malls/*.json`  | One file per mall                                         |
 | `src/lib/filter.ts`      | Halal, price, cuisine and text filters                    |
 | `src/lib/wheel.ts`       | Fair random pick, and the angle that lands on it          |
+| `src/lib/picks.ts`       | Pick keys, so one wheel can mix malls                     |
 | `src/lib/route.ts`       | Hash routes and share links                               |
 | `src/lib/store.ts`       | Shortlist and added places, saved to `localStorage`       |
 | `src/components/`        | The three screens and the wheel                           |

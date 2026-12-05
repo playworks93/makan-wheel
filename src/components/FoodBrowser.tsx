@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { cuisineCounts, filterOutlets, type Filters } from '../lib/filter'
+import { pickKey, type WheelEntry } from '../lib/picks'
 import { addCustom, addPicks, MAX_PICKS, removeCustom, togglePick } from '../lib/store'
 import { navigate } from '../lib/useRoute'
 import { describeOutlet, mallPlace, type Mall, type Outlet } from '../lib/types'
@@ -11,21 +12,23 @@ import { PickTray } from './PickTray'
 interface Props {
   mall: Mall
   outlets: Outlet[]
-  picks: string[]
+  /** Everything on the wheel, from any mall. */
+  entries: WheelEntry[]
   filters: Filters
   onFiltersChange: (f: Filters) => void
 }
 
-export function FoodBrowser({ mall, outlets, picks, filters, onFiltersChange }: Props) {
+export function FoodBrowser({ mall, outlets, entries, filters, onFiltersChange }: Props) {
   const shown = useMemo(() => filterOutlets(outlets, filters), [outlets, filters])
   const cuisines = useMemo(() => cuisineCounts(outlets), [outlets])
-  const picked = useMemo(() => new Set(picks), [picks])
-  const pickedOutlets = useMemo(
-    () => picks.map((id) => outlets.find((o) => o.id === id)).filter((o): o is Outlet => !!o),
-    [picks, outlets],
+  const picked = useMemo(
+    () => new Set(entries.filter((e) => e.mall.id === mall.id).map((e) => e.outlet.id)),
+    [entries, mall.id],
   )
-  const full = picks.length >= MAX_PICKS
+  const fromOtherMalls = entries.length - picked.size
+  const full = entries.length >= MAX_PICKS
   const unpickedShown = shown.filter((o) => !picked.has(o.id))
+  const key = (o: Outlet) => pickKey(mall.id, o.id)
 
   return (
     <>
@@ -34,6 +37,14 @@ export function FoodBrowser({ mall, outlets, picks, filters, onFiltersChange }: 
           <h1>{mall.name}</h1>
           <p className="muted">
             {mallPlace(mall)} · {mall.address}
+          </p>
+          <p className="muted small">
+            {fromOtherMalls > 0
+              ? `Your wheel also has ${fromOtherMalls} ${fromOtherMalls === 1 ? 'place' : 'places'} from other malls. `
+              : 'One wheel can hold places from several malls. '}
+            <button type="button" className="link" onClick={() => navigate({ view: 'malls' })}>
+              Add from another mall
+            </button>
           </p>
         </div>
 
@@ -47,11 +58,11 @@ export function FoodBrowser({ mall, outlets, picks, filters, onFiltersChange }: 
             <button
               type="button"
               className="link"
-              onClick={() => addPicks(mall.id, unpickedShown.map((o) => o.id))}
+              onClick={() => addPicks(unpickedShown.map(key))}
             >
-              {unpickedShown.length + picks.length <= MAX_PICKS
+              {unpickedShown.length + entries.length <= MAX_PICKS
                 ? `Add all ${unpickedShown.length} shown`
-                : `Add the first ${MAX_PICKS - picks.length} shown`}
+                : `Add the first ${MAX_PICKS - entries.length} shown`}
             </button>
           )}
         </div>
@@ -72,7 +83,7 @@ export function FoodBrowser({ mall, outlets, picks, filters, onFiltersChange }: 
                 outlet={o}
                 picked={picked.has(o.id)}
                 disabled={full && !picked.has(o.id)}
-                onToggle={() => togglePick(mall.id, o.id)}
+                onToggle={() => togglePick(key(o))}
                 onDelete={o.custom ? () => removeCustom(mall.id, o.id) : undefined}
               />
             ))}
@@ -83,9 +94,10 @@ export function FoodBrowser({ mall, outlets, picks, filters, onFiltersChange }: 
       </section>
 
       <PickTray
-        picks={pickedOutlets}
-        onRemove={(id) => togglePick(mall.id, id)}
-        onSpin={() => navigate({ view: 'wheel', mallId: mall.id })}
+        entries={entries}
+        mallId={mall.id}
+        onRemove={togglePick}
+        onSpin={() => navigate({ view: 'wheel' })}
       />
     </>
   )

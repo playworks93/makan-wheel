@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
+import { countByMall } from '../lib/picks'
 import { mallPlace, REGIONS, type Mall, type Region } from '../lib/types'
 
 interface Props {
   malls: Mall[]
-  picks: Record<string, string[]>
+  /** Every place on the wheel, from any mall. */
+  picks: string[]
   onPick: (mall: Mall) => void
 }
 
@@ -11,6 +13,7 @@ export function MallPicker({ malls, picks, onPick }: Props) {
   const [query, setQuery] = useState('')
   const [region, setRegion] = useState<Region | null>(null)
 
+  const counts = useMemo(() => countByMall(picks), [picks])
   const regions = useMemo(() => REGIONS.filter((r) => malls.some((m) => m.region === r)), [malls])
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -25,7 +28,7 @@ export function MallPicker({ malls, picks, onPick }: Props) {
     <section className="page">
       <div className="intro">
         <h1>Hungry, but can't decide?</h1>
-        <p>Pick your mall, shortlist a few places, and let the wheel choose.</p>
+        <p>Pick your mall, shortlist a few places, and let the wheel choose. You can mix places from more than one mall.</p>
       </div>
 
       <div className="panel filters">
@@ -66,7 +69,7 @@ export function MallPicker({ malls, picks, onPick }: Props) {
       ) : (
         <ul className="mall-grid">
           {shown.map((m) => {
-            const picked = picks[m.id]?.length ?? 0
+            const picked = counts[m.id] ?? 0
             return (
               <li key={m.id}>
                 <button type="button" className="mall-card" onClick={() => onPick(m)}>

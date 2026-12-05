@@ -11,4 +11,4 @@ export const MALLS: Mall[] = RAW_MALLS.map(normalizeMall).sort((a, b) => a.name.
 export const MALLS_BY_ID: Record<string, Mall> = Object.fromEntries(MALLS.map((m) => [m.id, m]))
 
 /** When the outlet lists were last checked against mall directories. */
-export const DATA_CHECKED = 'October 2026'
+export const DATA_CHECKED = 'October and November 2026'
