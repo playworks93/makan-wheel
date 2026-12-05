@@ -24,7 +24,7 @@ export default function App() {
     () => (mall ? [...mall.outlets, ...(store.custom[mall.id] ?? [])] : []),
     [mall, store.custom],
   )
-  // The wheel holds places from any mall; this drops picks that no longer match a place.
+  // The wheel holds places from any mall. The store drops picks for closed shops when it starts.
   const entries = useMemo(() => resolvePicks(store.picks, MALLS_BY_ID, store.custom), [store.picks, store.custom])
 
   // A shared link carries its picks in the URL. Load them, then tidy the URL.
@@ -92,6 +92,12 @@ export default function App() {
         {route.view === 'wheel' && !route.shared && <WheelPage entries={entries} lastMallId={lastMallId} />}
       </main>
       <footer className={`footer${route.view === 'food' ? ' has-tray' : ''}`}>
+        {store.trimmed > 0 && (
+          <p className="note">
+            The wheel holds {MAX_PICKS} places, so we kept the first {MAX_PICKS} from your saved lists and left off{' '}
+            {store.trimmed}.
+          </p>
+        )}
         {store.saveFailed && (
           <p className="note">Your browser isn't saving your picks, so they'll be gone when you close this tab.</p>
         )}

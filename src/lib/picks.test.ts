@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { countByMall, idsForMall, mallNames, migratePicks, parsePickKey, pickKey, resolvePicks } from './picks'
+import {
+  countByMall,
+  idsForMall,
+  mallNames,
+  MAX_PICKS,
+  migratePicks,
+  parsePickKey,
+  pickKey,
+  resolvePicks,
+  tidyPicks,
+} from './picks'
 import type { Mall, Outlet } from './types'
 
 describe('pick keys', () => {
@@ -78,5 +88,23 @@ describe('resolvePicks', () => {
       ['imm', 'Mee'],
     ])
     expect(mallNames(entries)).toEqual(['IMM', 'JEM'])
+  })
+
+  it('ignores mall ids that name built-in object properties', () => {
+    const keys = ['constructor:x', '__proto__:x', 'toString:x', 'hasOwnProperty:x', 'jem:pastamania']
+    expect(resolvePicks(keys, malls, {}).map((e) => e.key)).toEqual(['jem:pastamania'])
+    expect(resolvePicks(['jem:x'], malls, JSON.parse('{"__proto__": [], "jem": "nope"}'))).toEqual([])
+  })
+
+  it('drops closed shops before keeping the first 16', () => {
+    const many = (mallId: string, n: number) => Array.from({ length: n }, (_, i) => outlet(`${mallId}-${i + 1}`, `P${i}`))
+    const big = { jem: mall('jem', 'JEM', many('jem', 10)), imm: mall('imm', 'IMM', many('imm', 10)) }
+    const keys = ['jem:closed', ...big.jem.outlets.map((o) => `jem:${o.id}`), ...big.imm.outlets.map((o) => `imm:${o.id}`)]
+    const { picks, trimmed } = tidyPicks(keys, big, {})
+    expect(picks).toHaveLength(MAX_PICKS)
+    expect(picks[0]).toBe('jem:jem-1')
+    expect(picks.at(-1)).toBe('imm:imm-6')
+    expect(trimmed).toBe(4)
+    expect(tidyPicks(['jem:closed', 'jem:jem-1'], big, {})).toEqual({ picks: ['jem:jem-1'], trimmed: 0 })
   })
 })

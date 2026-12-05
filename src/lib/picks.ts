@@ -1,5 +1,8 @@
 import type { Mall, Outlet } from './types'
 
+/** More slices than this and the labels get too small to read. Counts across all malls. */
+export const MAX_PICKS = 16
+
 /**
  * One wheel can hold places from several malls, so a pick names both:
  * "<mallId>:<outletId>", for example "jem:pastamania". Neither id can hold a
@@ -65,15 +68,16 @@ export interface WheelEntry {
  */
 export function resolvePicks(
   keys: string[],
-  mallsById: Record<string, Mall>,
+  mallsById: Record<string, Mall | undefined>,
   custom: Record<string, Outlet[]>,
 ): WheelEntry[] {
   return keys.flatMap((key) => {
     const p = parsePickKey(key)
-    const mall = p ? mallsById[p.mallId] : undefined
+    // Ids come from URLs and storage: only own keys count, never inherited ones like "constructor".
+    const mall = p && Object.hasOwn(mallsById, p.mallId) ? mallsById[p.mallId] : undefined
     if (!p || !mall) return []
-    const outlet =
-      mall.outlets.find((o) => o.id === p.outletId) ?? (custom[mall.id] ?? []).find((o) => o.id === p.outletId)
+    const added = Object.hasOwn(custom, mall.id) && Array.isArray(custom[mall.id]) ? custom[mall.id] : []
+    const outlet = mall.outlets.find((o) => o.id === p.outletId) ?? added.find((o) => o.id === p.outletId)
     return outlet ? [{ key, mall, outlet }] : []
   })
 }
@@ -81,4 +85,19 @@ export function resolvePicks(
 /** Mall names in the order they first appear on the wheel. */
 export function mallNames(entries: WheelEntry[]): string[] {
   return [...new Set(entries.map((e) => e.mall.name))]
+}
+
+/**
+ * Cleans up saved picks: drops keys for shops that closed or were renamed,
+ * then keeps the first `MAX_PICKS`. Dead keys go first so they never take a
+ * slot from a real place. `trimmed` counts the real places left off, which only
+ * happens with old per-mall saves.
+ */
+export function tidyPicks(
+  keys: string[],
+  mallsById: Record<string, Mall | undefined>,
+  custom: Record<string, Outlet[]>,
+): { picks: string[]; trimmed: number } {
+  const live = resolvePicks(keys, mallsById, custom).map((e) => e.key)
+  return { picks: live.slice(0, MAX_PICKS), trimmed: Math.max(0, live.length - MAX_PICKS) }
 }

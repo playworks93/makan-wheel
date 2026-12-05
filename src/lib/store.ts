@@ -1,18 +1,30 @@
 import { useSyncExternalStore } from 'react'
 import { slugify } from './data'
-import { pickKey } from './picks'
+import { MALLS_BY_ID } from '../data/malls'
+import { MAX_PICKS, pickKey, tidyPicks } from './picks'
 import { loadSaved, save, type Saved } from './storage'
 import type { Outlet } from './types'
 
-/** More slices than this and the labels get too small to read. Counts across all malls. */
-export const MAX_PICKS = 16
+export { MAX_PICKS }
 
 export interface StoreState extends Saved {
   /** True when the last save failed, so picks will not survive a reload. */
   saveFailed: boolean
+  /** Picks from an old save that did not fit on the wheel. Shown once, in the footer. */
+  trimmed: number
 }
 
-let state: StoreState = { ...loadSaved(), saveFailed: false }
+function init(): StoreState {
+  const loaded = loadSaved()
+  const { picks, trimmed } = tidyPicks(loaded.picks, MALLS_BY_ID, loaded.custom)
+  const saved = { picks, custom: loaded.custom }
+  // Write the tidy list back now, so dropped picks go once instead of on every reload.
+  const changed = picks.length !== loaded.picks.length
+  const saveFailed = changed && !save(saved)
+  return { ...saved, saveFailed, trimmed }
+}
+
+let state: StoreState = init()
 const listeners = new Set<() => void>()
 
 function subscribe(listener: () => void) {
@@ -23,7 +35,7 @@ function subscribe(listener: () => void) {
 function update(change: (s: Saved) => Saved) {
   const next = change(state)
   const ok = save({ picks: next.picks, custom: next.custom })
-  state = { picks: next.picks, custom: next.custom, saveFailed: !ok }
+  state = { picks: next.picks, custom: next.custom, saveFailed: !ok, trimmed: state.trimmed }
   listeners.forEach((l) => l())
 }
 
@@ -51,6 +63,7 @@ export function addPicks(keys: string[]) {
 export function clearPicks() {
   setPicks([])
 }
+
 
 /** Adds a place the user typed in and puts it on the wheel. Reuses an existing one with the same name. */
 export function addCustom(mallId: string, place: Omit<Outlet, 'id' | 'custom'>): string {

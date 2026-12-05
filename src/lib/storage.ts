@@ -12,7 +12,10 @@ export interface Saved {
 
 export const EMPTY_SAVED: Saved = { picks: [], custom: {} }
 
-/** Reads saved state. Storage can be missing or blocked (private mode), so this never throws. */
+/**
+ * Reads saved state. Storage can be missing or blocked (private mode), so this never throws.
+ * The picks are not checked against the mall data here; `tidyPicks` does that.
+ */
 export function loadSaved(): Saved {
   try {
     const raw = localStorage.getItem(KEY)
